@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "axis=x": { "model": "miningportal:block/mining_portal_ew" },
+    "axis=z": { "model": "miningportal:block/mining_portal_ns" }
+  }
+}
