@@ -46,7 +46,7 @@ neoForge {
 
 dependencies {
     // The Mining World mod we hook into (provides the digging dimension)
-    localRuntime files('refrence/miningworld-1.21.1-1.1.jar')
+    runtimeOnly files('refrence/miningworld-1.21.1-1.1.jar')
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'

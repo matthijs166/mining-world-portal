@@ -23,7 +23,7 @@ public class MiningPortalMod {
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
 
     public static final DeferredBlock<MiningPortalBlock> MINING_PORTAL = BLOCKS.register("mining_portal",
-            () -> new MiningPortalBlock(MiningPortalBlock.properties()));
+            () -> new MiningPortalBlock(MiningPortalBlock.portalProperties()));
 
     /** The block the portal frame must be built from. */
     public static final Block FRAME_BLOCK = Blocks.DIRT;
