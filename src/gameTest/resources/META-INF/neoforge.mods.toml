@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="miningportaltest"
+version="1.0"
+displayName="Mining Portal Game Tests"
+
+[[dependencies.miningportaltest]]
+modId="miningportal"
+type="required"
+versionRange="[1.0.0,)"
+ordering="AFTER"
+side="BOTH"

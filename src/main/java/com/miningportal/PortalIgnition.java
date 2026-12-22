@@ -3,6 +3,7 @@ package com.miningportal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -22,6 +23,9 @@ public final class PortalIgnition {
         }
         Level level = event.getLevel();
         BlockPos target = event.getPos().relative(event.getFace());
+        if (event.getEntity().isSpectator() || !event.getEntity().mayUseItemAt(target, event.getFace(), stack)) {
+            return;
+        }
         var shape = findFrame(level, target);
         if (shape == null) {
             return;
@@ -43,7 +47,6 @@ public final class PortalIgnition {
     }
 
     public static boolean isEmpty(BlockState state) {
-        return state.isAir() || state.is(MiningPortalMod.MINING_PORTAL.get())
-                || state.is(net.minecraft.world.level.block.Blocks.FIRE);
+        return state.isAir() || state.is(BlockTags.FIRE);
     }
 }

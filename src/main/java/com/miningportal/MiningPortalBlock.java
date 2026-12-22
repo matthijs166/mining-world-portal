@@ -72,10 +72,17 @@ public class MiningPortalBlock extends Block implements Portal {
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
                                      LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         Direction.Axis axis = state.getValue(AXIS);
-        // neighbours in the portal plane (up/down and along the axis) must stay portal or frame
         boolean inPlane = direction.getAxis() == Direction.Axis.Y || direction.getAxis() == axis;
-        if (inPlane && !neighborState.is(this) && !neighborState.is(MiningPortalMod.FRAME_BLOCK)) {
-            return Blocks.AIR.defaultBlockState();
+        if (inPlane && (!neighborState.is(this) || neighborState.getValue(AXIS) != axis)) {
+            boolean complete = PortalShape.find(pos, axis,
+                    p -> level.getBlockState(p).is(MiningPortalMod.FRAME_BLOCK),
+                    p -> {
+                        BlockState interior = level.getBlockState(p);
+                        return interior.is(this) && interior.getValue(AXIS) == axis;
+                    }).isPresent();
+            if (!complete) {
+                return Blocks.AIR.defaultBlockState();
+            }
         }
         return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }

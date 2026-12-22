@@ -16,24 +16,49 @@ repositories {
     mavenCentral()
 }
 
+sourceSets {
+    gameTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
 neoForge {
     version = neo_version
-
-    runs {
-        client {
-            client()
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-        }
-        server {
-            server()
-            programArgument '--nogui'
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-        }
-    }
+    addModdingDependenciesTo sourceSets.gameTest
 
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
+        }
+        miningportaltest {
+            sourceSet sourceSets.gameTest
+        }
+    }
+
+    runs {
+        client {
+            client()
+            loadedMods = [mods."${mod_id}"]
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+        server {
+            server()
+            loadedMods = [mods."${mod_id}"]
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gameTest
+            loadedMods = [mods."${mod_id}", mods.miningportaltest]
+            gameDirectory = file('build/gametest-run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'miningportaltest'
         }
     }
 
@@ -45,12 +70,70 @@ neoForge {
 }
 
 dependencies {
-    // The Mining World mod we hook into (provides the digging dimension)
-    runtimeOnly files('refrence/miningworld-1.21.1-1.1.jar')
+    // Development and test runtime only; never bundle the server's existing mod.
+    runtimeOnly files('.deps/miningworld-1.21.1-1.1.jar')
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('jar', Jar) {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.register('verifyModJar') {
+    dependsOn tasks.named('jar')
+    doLast {
+        def contents = zipTree(tasks.named('jar').get().archiveFile.get().asFile)
+        def bundled = contents.matching {
+            include 'com/miningworld/**', 'data/miningworld/**', 'assets/miningworld/**',
+                    'com/miningportal/gametest/**', 'data/miningportaltest/**',
+                    'data/minecraft/worldgen/world_preset/flat.json', '**/*.jar'
+        }.files
+        if (!bundled.empty) {
+            throw new GradleException("The Mining Portal jar must not bundle other mods: ${bundled}")
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('verifyModJar')
+}
+
+// GameTestServer normally omits datapack dimensions. Add the real Mining World
+// dimension to its test-only flat preset; never include this preset in the mod jar.
+def testPresetDir = layout.buildDirectory.dir('generated/gameTestResources')
+tasks.register('generateGameTestPreset') {
+    def miningWorldJar = file('.deps/miningworld-1.21.1-1.1.jar')
+    inputs.file(miningWorldJar)
+    outputs.dir(testPresetDir)
+    doLast {
+        def zip = new java.util.zip.ZipFile(miningWorldJar)
+        try {
+            def dimension = new groovy.json.JsonSlurper().parse(
+                    zip.getInputStream(zip.getEntry('data/miningworld/dimension/digging_dimension.json')))
+            def flat = [type: 'minecraft:flat', settings: [
+                    biome: 'minecraft:plains',
+                    layers: [[block: 'minecraft:bedrock', height: 1],
+                             [block: 'minecraft:dirt', height: 2],
+                             [block: 'minecraft:grass_block', height: 1]]]]
+            def preset = [dimensions: [
+                    'minecraft:overworld': [type: 'minecraft:overworld', generator: flat],
+                    'miningworld:digging_dimension': dimension]]
+            def output = testPresetDir.get().file('data/minecraft/worldgen/world_preset/flat.json').asFile
+            output.parentFile.mkdirs()
+            output.text = groovy.json.JsonOutput.toJson(preset)
+        } finally {
+            zip.close()
+        }
+    }
+}
+
+tasks.named('processGameTestResources') {
+    dependsOn tasks.named('generateGameTestPreset')
+    from(testPresetDir)
 }
 
 tasks.withType(ProcessResources).configureEach {

@@ -1,11 +1,15 @@
 package com.miningportal;
 
+import java.util.Optional;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Places portal blocks and builds new dirt portals. */
 public final class PortalBuilder {
@@ -23,29 +27,69 @@ public final class PortalBuilder {
         }
     }
 
-    /**
-     * Builds a standard 4x5 dirt frame (2x3 interior) whose lowest interior block is at {@code base}
-     * and lights it. The portal runs along the X axis. Returns the bottom interior position.
-     */
-    public static BlockPos build(Level level, BlockPos base) {
-        int minY = level.getMinBuildHeight() + 1;
-        int maxY = level.getMaxBuildHeight() - HEIGHT - 2;
-        BlockPos origin = new BlockPos(base.getX(), Math.max(minY, Math.min(maxY, base.getY())), base.getZ());
-        BlockState dirt = MiningPortalMod.FRAME_BLOCK.defaultBlockState();
-        BlockState air = Blocks.AIR.defaultBlockState();
+    public static Optional<BlockPos> build(ServerLevel level, BlockPos near) {
+        for (int radius = 0; radius <= PortalTeleporter.SEARCH_RADIUS; radius++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    int x = near.getX() + dx;
+                    int z = near.getZ() + dz;
+                    if (!level.getWorldBorder().isWithinBounds(new BlockPos(x, level.getMinBuildHeight(), z))) {
+                        continue;
+                    }
+                    int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    BlockPos origin = new BlockPos(x, y, z);
+                    if (canBuild(level, origin)) {
+                        place(level, origin);
+                        return Optional.of(origin);
+                    }
+                }
+            }
+        }
+        return Optional.empty();
+    }
 
-        // walkable platform and free space around the portal
+    static boolean canBuild(ServerLevel level, BlockPos origin) {
+        if (origin.getY() <= level.getMinBuildHeight()
+                || origin.getY() + HEIGHT >= level.getMaxBuildHeight()) {
+            return false;
+        }
         for (int x = -1; x <= WIDTH; x++) {
             for (int z = -1; z <= 1; z++) {
                 BlockPos floor = origin.offset(x, -1, z);
-                if (!level.getBlockState(floor).isSolid()) {
-                    level.setBlock(floor, dirt, Block.UPDATE_CLIENTS);
+                if (!level.getWorldBorder().isWithinBounds(floor)) {
+                    return false;
                 }
-                for (int y = 0; y < HEIGHT; y++) {
-                    BlockPos p = origin.offset(x, y, z);
-                    if (!level.getBlockState(p).isAir()) {
-                        level.setBlock(p, air, Block.UPDATE_CLIENTS);
+                BlockState floorState = level.getBlockState(floor);
+                boolean frameFloor = z == 0 && x >= 0 && x < WIDTH;
+                if (frameFloor && !floorState.isAir() && !floorState.is(Blocks.DIRT)
+                        && !floorState.is(Blocks.GRASS_BLOCK)) {
+                    return false;
+                }
+                if (!frameFloor && !floorState.isAir() && !floorState.isSolid()) {
+                    return false;
+                }
+                for (int y = 0; y <= HEIGHT; y++) {
+                    if (!level.getBlockState(origin.offset(x, y, z)).isAir()) {
+                        return false;
                     }
+                }
+            }
+        }
+        return true;
+    }
+
+    private static void place(ServerLevel level, BlockPos origin) {
+        BlockState dirt = MiningPortalMod.FRAME_BLOCK.defaultBlockState();
+
+        // Fill air below the footprint without removing existing blocks.
+        for (int x = -1; x <= WIDTH; x++) {
+            for (int z = -1; z <= 1; z++) {
+                BlockPos floor = origin.offset(x, -1, z);
+                if (level.getBlockState(floor).isAir()) {
+                    level.setBlock(floor, dirt, Block.UPDATE_CLIENTS);
                 }
             }
         }
@@ -64,6 +108,5 @@ public final class PortalBuilder {
                 p -> level.getBlockState(p).is(MiningPortalMod.FRAME_BLOCK),
                 p -> PortalIgnition.isEmpty(level.getBlockState(p))).orElseThrow();
         fill(level, shape);
-        return origin;
     }
 }
