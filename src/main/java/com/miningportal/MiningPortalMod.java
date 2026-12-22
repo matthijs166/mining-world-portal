@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
@@ -25,8 +26,13 @@ public class MiningPortalMod {
     public static final DeferredBlock<MiningPortalBlock> MINING_PORTAL = BLOCKS.register("mining_portal",
             () -> new MiningPortalBlock(MiningPortalBlock.portalProperties()));
 
-    /** The block the portal frame must be built from. */
+    /** Default material for automatically built portal frames. */
     public static final Block FRAME_BLOCK = Blocks.DIRT;
+
+    public static boolean isFrameBlock(BlockState state) {
+        return state.is(FRAME_BLOCK) || state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.PODZOL)
+                || state.is(Blocks.MYCELIUM) || state.is(Blocks.MOSS_BLOCK);
+    }
 
     public MiningPortalMod(IEventBus modBus) {
         BLOCKS.register(modBus);

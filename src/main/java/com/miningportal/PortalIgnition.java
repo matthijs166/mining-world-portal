@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
-/** Lights a dirt frame with flint and steel. */
+/** Lights a portal frame with flint and steel. */
 public final class PortalIgnition {
     private PortalIgnition() {}
 
@@ -42,7 +42,7 @@ public final class PortalIgnition {
 
     public static PortalShape findFrame(Level level, BlockPos pos) {
         return PortalShape.find(pos,
-                p -> level.getBlockState(p).is(MiningPortalMod.FRAME_BLOCK),
+                p -> MiningPortalMod.isFrameBlock(level.getBlockState(p)),
                 p -> isEmpty(level.getBlockState(p))).orElse(null);
     }
 

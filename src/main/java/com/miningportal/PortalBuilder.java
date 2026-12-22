@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -64,8 +63,7 @@ public final class PortalBuilder {
                 }
                 BlockState floorState = level.getBlockState(floor);
                 boolean frameFloor = z == 0 && x >= 0 && x < WIDTH;
-                if (frameFloor && !floorState.isAir() && !floorState.is(Blocks.DIRT)
-                        && !floorState.is(Blocks.GRASS_BLOCK)) {
+                if (frameFloor && !floorState.isAir() && !MiningPortalMod.isFrameBlock(floorState)) {
                     return false;
                 }
                 if (!frameFloor && !floorState.isAir() && !floorState.isSolid()) {
@@ -96,7 +94,6 @@ public final class PortalBuilder {
 
         // frame (corners are not needed)
         for (int x = 0; x < WIDTH; x++) {
-            level.setBlock(origin.offset(x, -1, 0), dirt, Block.UPDATE_CLIENTS);
             level.setBlock(origin.offset(x, HEIGHT, 0), dirt, Block.UPDATE_CLIENTS);
         }
         for (int y = 0; y < HEIGHT; y++) {
@@ -105,7 +102,7 @@ public final class PortalBuilder {
         }
 
         PortalShape shape = PortalShape.find(origin, Direction.Axis.X,
-                p -> level.getBlockState(p).is(MiningPortalMod.FRAME_BLOCK),
+                p -> MiningPortalMod.isFrameBlock(level.getBlockState(p)),
                 p -> PortalIgnition.isEmpty(level.getBlockState(p))).orElseThrow();
         fill(level, shape);
     }

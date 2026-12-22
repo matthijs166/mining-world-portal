@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -62,6 +63,32 @@ public class PortalGameTests {
                 helper.assertBlockPresent(Blocks.AIR, BASE.offset(x, y, 0));
             }
         }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void grassLikeFramesSurviveChanges(GameTestHelper helper) {
+        frame(helper);
+        helper.setBlock(BASE.below(), Blocks.GRASS_BLOCK);
+        helper.setBlock(BASE.offset(1, -1, 0), Blocks.PODZOL);
+        helper.setBlock(BASE.offset(-1, 0, 0), Blocks.MYCELIUM);
+        helper.setBlock(BASE.offset(2, 0, 0), Blocks.MOSS_BLOCK);
+        ignite(helper);
+
+        helper.setBlock(BASE.offset(-1, 1, 0), Blocks.GRASS_BLOCK);
+        helper.setBlock(BASE.offset(2, 1, 0), Blocks.PODZOL);
+        helper.setBlock(BASE.offset(0, 3, 0), Blocks.MYCELIUM);
+        helper.setBlock(BASE.offset(1, 3, 0), Blocks.MOSS_BLOCK);
+        helper.getLevel().setBlock(helper.absolutePos(BASE.offset(-1, 2, 0)),
+                Blocks.GRASS_BLOCK.defaultBlockState().setValue(BlockStateProperties.SNOWY, true), 3);
+
+        for (int x = 0; x < 2; x++) {
+            for (int y = 0; y < 3; y++) {
+                helper.assertBlockPresent(MiningPortalMod.MINING_PORTAL.get(), BASE.offset(x, y, 0));
+            }
+        }
+        helper.setBlock(BASE.offset(1, 3, 0), Blocks.STONE);
+        helper.assertBlockPresent(Blocks.AIR, BASE);
         helper.succeed();
     }
 
@@ -117,6 +144,30 @@ public class PortalGameTests {
             helper.fail("No safe alternative was found for the obstructed location");
         }
         helper.assertBlockPresent(Blocks.CHEST, BASE);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void constructionPreservesGrassLikeFloor(GameTestHelper helper) {
+        BlockPos base = BASE.above(20);
+        for (int x = -1; x <= 2; x++) {
+            for (int z = -1; z <= 1; z++) {
+                helper.setBlock(base.offset(x, -1, z), Blocks.STONE);
+                for (int y = 0; y <= 3; y++) {
+                    helper.setBlock(base.offset(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        helper.setBlock(base.below(), Blocks.PODZOL);
+        helper.setBlock(base.offset(1, -1, 0), Blocks.MOSS_BLOCK);
+        BlockPos origin = helper.absolutePos(base);
+        var built = PortalBuilder.build(helper.getLevel(), origin);
+        if (!built.filter(origin::equals).isPresent()) {
+            helper.fail("Portal was not constructed at " + origin + "; built at " + built);
+        }
+        helper.assertBlockPresent(Blocks.PODZOL, base.below());
+        helper.assertBlockPresent(Blocks.MOSS_BLOCK, base.offset(1, -1, 0));
+        helper.assertBlockPresent(MiningPortalMod.MINING_PORTAL.get(), base);
         helper.succeed();
     }
 

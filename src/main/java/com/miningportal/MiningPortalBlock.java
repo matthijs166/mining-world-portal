@@ -75,7 +75,7 @@ public class MiningPortalBlock extends Block implements Portal {
         boolean inPlane = direction.getAxis() == Direction.Axis.Y || direction.getAxis() == axis;
         if (inPlane && (!neighborState.is(this) || neighborState.getValue(AXIS) != axis)) {
             boolean complete = PortalShape.find(pos, axis,
-                    p -> level.getBlockState(p).is(MiningPortalMod.FRAME_BLOCK),
+                    p -> MiningPortalMod.isFrameBlock(level.getBlockState(p)),
                     p -> {
                         BlockState interior = level.getBlockState(p);
                         return interior.is(this) && interior.getValue(AXIS) == axis;

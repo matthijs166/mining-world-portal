@@ -21,17 +21,19 @@ server, client, or world.
 
 ## Using the portal
 
-Build a vertical rectangular frame from ordinary dirt blocks. Its clear interior
-must be 2–21 blocks wide and 3–21 blocks high; corners are optional. Light the
-inside face with flint and steel. Breaking the frame extinguishes the portal.
+Build a vertical rectangular frame from dirt, grass blocks (including snowy
+grass), podzol, mycelium, or moss blocks, in any combination. Dirt can naturally
+turn into grass without extinguishing the portal. Its clear interior must be
+2–21 blocks wide and 3–21 blocks high; corners are optional. Light the inside
+face with flint and steel. Breaking the frame extinguishes the portal.
 Travel from any other dimension goes to Mining World; travel from Mining World
 goes to the Overworld.
 
 The mod searches for a portal within 16 blocks horizontally at any height.
 Otherwise it attempts to create a 2-by-3 portal near the destination surface.
 It only builds where there is sufficient air. It fills air below the footprint
-and may replace dirt or grass directly under the frame; it will not clear
-existing blocks in the portal's space or replace other blocks under its frame.
+and preserves existing frame materials directly under the frame; it will not
+clear existing blocks in the portal's space or replace other blocks under its frame.
 If no suitable spot exists within that radius or the dimension is unavailable,
 the teleport is cancelled and the server logs a warning or error. Portal
 searches can load chunks.
